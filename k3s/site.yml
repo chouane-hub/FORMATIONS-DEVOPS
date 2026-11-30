@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: site
-          image: <identifiant>/site-devops:<sha>
+          image: chouane/site-devops:0c78460135cbfc07a69e5d3af86bdde585543ed3
           ports:
             - containerPort: 80
           readinessProbe:
