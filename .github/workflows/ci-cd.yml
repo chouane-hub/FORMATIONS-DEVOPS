@@ -1,4 +1,4 @@
-name: CI
+name: CI-CD
 on: [push]
 jobs:
   verifier:
@@ -30,3 +30,23 @@ jobs:
          docker push $IMG
         env:
           USER: ${{ secrets.DOCKERHUB_USERNAME }}
+  deploy:
+    needs: build
+    if: github.event_name == 'push' &&
+      github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, vm-k3s]
+    env:
+      IMG: chouane/site-devops:${{ github.sha }}
+    steps:
+      - name: Mettre à jour l'image
+        run: |
+          kubectl set image deploy/site site="$IMG"
+          kubectl annotate deploy/site --overwrite \
+            kubernetes.io/change-cause="$IMG par $GITHUB_ACTOR"
+      - name: Attendre le rolling update
+        run: kubectl rollout status deploy/site --timeout=90s
+      - name: Résumé
+        if: always()
+        run: |
+          echo "### Déploiement ${{ job.status }} : $IMG" \
+            >> $GITHUB_STEP_SUMMARY
